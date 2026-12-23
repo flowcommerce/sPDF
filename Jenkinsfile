@@ -3,7 +3,7 @@ pipeline {
     kubernetes {
       inheritFrom 'default'
       containerTemplates([
-      containerTemplate(name: 'play', image: '479720515435.dkr.ecr.us-east-1.amazonaws.com/flowcommerce/play_builder_java17_noble:latest', command: 'cat', ttyEnabled: true),
+      containerTemplate(name: 'play', image: '479720515435.dkr.ecr.us-east-1.amazonaws.com/flowcommerce/play_builder_java17_nonroot:latest', command: 'cat', ttyEnabled: true),
       ])
     }
   }
@@ -36,10 +36,8 @@ pipeline {
     stage('SBT Test') {
       steps {
         container('play') {
-          script {
-            sh '''
-              sbt clean test:compile test
-            '''
+          withArtifactoryCreds {
+            sh 'sbt clean test:compile test'
           }
         }
       }
@@ -49,13 +47,7 @@ pipeline {
       when { branch 'main' }
       steps {
         container('play') {
-          withCredentials([
-            usernamePassword(
-              credentialsId: 'jenkins-x-jfrog',
-              usernameVariable: 'ARTIFACTORY_USERNAME',
-              passwordVariable: 'ARTIFACTORY_PASSWORD'
-            )
-          ]) {
+          withArtifactoryCreds {
             sh 'sbt clean +publish'
           }
         }
